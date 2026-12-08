@@ -22,7 +22,7 @@ mkdir -p ~/tfstate
 terraform init -backend-config="path=$HOME/tfstate/inventario-preprod.tfstate"
 ```
 
-## El ciclo (lo que se hace en la defensa)
+## El ciclo 
 
 ```bash
 terraform plan    -var-file=local.tfvars   # leer qué se crea
@@ -31,14 +31,6 @@ ssh fulgor-srv 'curl -s localhost:8090/health; echo; curl -s localhost:8090/api/
 terraform destroy -var-file=local.tfvars   # preprod muere (QA y PROD siguen)
 ```
 
-## Experimentos (no se entregan)
-
-```bash
-terraform plan -var-file=local.tfvars                 # segunda pasada: "No changes" (idempotencia)
-ssh fulgor-srv 'docker rm -f inventario-preprod-api'  # drift: borrar algo a mano
-terraform plan -var-file=local.tfvars                 # lo detecta: "will be created"
-terraform apply -var-file=local.tfvars                # y lo repara
-```
 
 Para ver `prevent_destroy`, agregá temporalmente en `docker_volume.db_data`:
 `lifecycle { prevent_destroy = true }` y corré `terraform destroy`: se niega. Sacalo después.
