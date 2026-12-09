@@ -5,6 +5,7 @@ name: prod
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: inventario
       POSTGRES_USER: postgres
@@ -12,18 +13,19 @@ services:
     volumes:
       - db_data_prod:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
       interval: 5s
       timeout: 5s
       retries: 5
 
   backend:
+    restart: unless-stopped
     # TP7: se EJECUTA la imagen publicada por el pipeline, no se reconstruye.
     # Sin IMAGE_TAG (sha-<commit>) compose se niega a arrancar en vez de inventar una etiqueta.
     image: ghcr.io/matiasbocco/devops-ingesoft3-backend:${IMAGE_TAG:?falta IMAGE_TAG}
     environment:
       DATABASE_URL: "Host=db;Database=inventario;Username=postgres;Password=${POSTGRES_PASSWORD}"
-      SENTRY_DSN: ${SENTRY_DSN:-}   # TP9: solo PROD reporta a Sentry; vacío = apagado
+      SENTRY_DSN: ${SENTRY_DSN:-} # TP9: solo PROD reporta a Sentry; vacío = apagado
     ports:
       - "8081:8080"
     depends_on:
@@ -31,9 +33,10 @@ services:
         condition: service_healthy
 
   frontend:
+    restart: unless-stopped
     image: ghcr.io/matiasbocco/devops-ingesoft3-frontend:${IMAGE_TAG:?falta IMAGE_TAG}
     environment:
-      BACKEND_URL: http://backend:8080   # cada proyecto tiene su propio "backend" en su red
+      BACKEND_URL: http://backend:8080 # cada proyecto tiene su propio "backend" en su red
       DNS_RESOLVER: 127.0.0.11
     ports:
       - "3001:80"
